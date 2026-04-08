@@ -1,0 +1,27 @@
+# Build stage
+FROM node:20-alpine AS build
+WORKDIR /app
+
+# Copy package files
+COPY frontend/package*.json ./
+RUN npm ci
+
+# Copy source code
+COPY frontend/ ./
+RUN npm run build
+
+# Runtime stage
+FROM node:20-alpine
+WORKDIR /app
+
+# Install serve to run the production build
+RUN npm install -g serve
+
+# Copy built files from build stage
+COPY --from=build /app/build ./build
+
+EXPOSE 3000
+
+ENV REACT_APP_API_URL=http://localhost:5000/api
+
+CMD ["serve", "-s", "build", "-l", "3000"]
